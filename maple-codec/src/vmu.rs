@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Additional permission under GNU GPL version 3 section 7: see LICENSE-EXCEPTION.md.
 
 //! The VMU in sub-peripheral slot 1: its identity block, the storage block
 //! commands, the LCD frame and the timer's beep.
 //!
 //! Everything here is pure. The 128 KiB image, the flash write-back and the OLED
-//! live in the firmware (`src/vmu/`); this module only says what the bytes mean.
+//! live in the firmware (the bridge's `src/vmu/`); this module only says what the bytes mean.
 //!
 //! # Where these values come from
 //!
@@ -16,6 +16,11 @@
 //! Pulsar firmware's `MapleHost::enumerate_vmu` records that a VMU's reply to a
 //! direct `DEVICE_REQUEST` "has never decoded on this firmware". DreamPicoPort is
 //! the only source we have, and it is a good one.
+//!
+//! The block geometry, [`DEFAULT_MEDIA_INFO`] and the formatted card's bytes in
+//! the tests are ported from it (Copyright (c) 2022-2025 James Smith of
+//! OrangeFox86, MIT); the notice is in `licenses/DreamPicoPort-MIT.txt` at the
+//! repository root.
 //!
 //! # Word order
 //!

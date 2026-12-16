@@ -19,7 +19,7 @@ dongle firmwares: two `no_std` Rust crates with no dependencies, tested on a hos
 - An ESP32-C6 dongle firmware, in development.
 
 Both pin a commit of this repo, so a fix lands here once and each firmware takes it when it
-moves its pin. ADR numbers in the comments are the bridge's:
+moves its pin. ADR numbers and bare `src/...` paths in the comments are the bridge's:
 [its decisions](https://github.com/alwaysEpic/pulsar-maple-bridge/tree/main/docs/decisions).
 
 ## Using them
@@ -39,8 +39,10 @@ as two crates, and their types stop matching.
 ./scripts/gate.sh
 ```
 
-Formatting, the host tests, clippy, the docs, and a `no_std` build for the RP2350 and the
-ESP32-C6. CI runs the same script. `rust-toolchain.toml` pins the toolchain.
+That the crates have no dependencies, formatting, the host tests, clippy, the docs, and a
+`no_std` build for the RP2350 and the ESP32-C6. CI runs the same script on Linux, where one
+test is skipped: the FAT image checked by Apple's `fsck_msdos` runs only on a Mac.
+`rust-toolchain.toml` pins the toolchain.
 
 ## License
 
@@ -48,13 +50,18 @@ ESP32-C6. CI runs the same script. `rust-toolchain.toml` pins the toolchain.
 [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md), so that firmware for Espressif chips can
 link these crates with Espressif's binary radio libraries.
 
-Ideas, formats and references from other projects; no code.
+From other projects we take ideas, formats and references, and no code, with one
+exception: DreamPicoPort, which is MIT.
 
-- The controller and VMU reply tables follow
-  [DreamPicoPort](https://github.com/OrangeFox86/DreamPicoPort)'s client library (MIT)
-  (`maple-codec/src/controller.rs`, `vmu.rs`).
+- The VMU's block geometry, default media info and formatted-card bytes are ported from
+  [DreamPicoPort](https://github.com/OrangeFox86/DreamPicoPort)'s client library, by James
+  Smith of OrangeFox86 (MIT); the notice is in
+  [`licenses/DreamPicoPort-MIT.txt`](licenses/DreamPicoPort-MIT.txt)
+  (`maple-codec/src/vmu.rs`). The controller and VMU reply tables follow it too
+  (`maple-codec/src/controller.rs`).
 - The microSD card files follow [Pico2Maple](https://github.com/cluoma/Pico2Maple-fw)'s
-  format and layout, by cluoma: a raw 128 KiB image per bank in VMU-dump order, ten banks,
+  format and layout, by cluoma: a raw 128 KiB image per bank in VMU-dump order (the format VMU Explorer reads too), ten
+  banks,
   and `/pico2maple/vmuNN.bin` used in place (`maple-codec/src/banks.rs`).
 - The memory card's reply to the BIOS's "Delete All" follows the fix
   [Flycast](https://github.com/flyinghead/flycast) made for the same reset
@@ -63,3 +70,5 @@ Ideas, formats and references from other projects; no code.
   [Jump Pack page](https://dreamcast.wiki/Jump_pack_peripheral) on dreamcast.wiki,
   [KallistiOS](https://github.com/KallistiOS/KallistiOS)'s `dc/maple/purupuru.h`, and
   Flycast's model of the pack (`maple_sega_purupuru`) (`maple-codec/src/vibration.rs`).
+- The controller condition's byte order follows KallistiOS's `cont_cond_t` and
+  DreamPicoPort (`maple-codec/src/controller.rs`, `pulsar-hid/src/lib.rs`).

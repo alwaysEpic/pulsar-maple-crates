@@ -2,7 +2,11 @@
 name = "maple-codec"
 version = "0.1.0"
 edition = "2021"
+# With an additional permission under section 7: LICENSE-EXCEPTION.md at the repository root.
 license = "GPL-3.0-or-later"
+repository = "https://github.com/alwaysEpic/pulsar-maple-crates"
+# Consumed by pinned git revision, not from a registry.
+publish = false
 description = "Maple Bus frame codec for the Pulsar Maple bridge: host-testable, no_std, no deps"
 
 [dependencies]
