@@ -1,0 +1,9 @@
+[package]
+name = "pulsar-hid"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Pulsar's BLE HID input report, parsed into the Maple controller condition: host-testable, no_std"
+
+[dependencies]
+maple-codec = { path = "../maple-codec" }

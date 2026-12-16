@@ -1,0 +1,7 @@
+[toolchain]
+# The older of the two toolchains the firmwares build with, so a green gate here
+# means both can take the commit. The targets are theirs: the RP2350 and the
+# ESP32-C6. Move it deliberately, with the gate.
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
+targets = ["thumbv8m.main-none-eabihf", "riscv32imac-unknown-none-elf"]

@@ -1,0 +1,8 @@
+[package]
+name = "maple-codec"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Maple Bus frame codec for the Pulsar Maple bridge: host-testable, no_std, no deps"
+
+[dependencies]
