@@ -9,12 +9,16 @@ pass() { echo -e "${GREEN}PASS${NC} $1"; }
 fail() { echo -e "${RED}FAIL${NC} $1"; exit 1; }
 
 # Each firmware pins its own embassy, and embassy-time's driver may link only
-# once in a binary: an embassy crate here would break one of them or both.
-echo "=== No embassy dependency ==="
-if cargo tree --workspace --prefix none | grep -i '^embassy'; then
-  fail "the crates depend on embassy (above)"
+# once in a binary: an embassy crate here would break one of them or both. So
+# the crates depend on nothing but each other, on any target and with any
+# feature, and that is what is checked.
+echo "=== No dependencies ==="
+tree=$(cargo tree --workspace --prefix none --target all --all-features --edges normal,build,dev) \
+  || fail "cargo tree"
+if echo "$tree" | grep -vE '^(maple-codec|pulsar-hid) v[^ ]+ \(/[^)]*\)( \(\*\))?$' | grep .; then
+  fail "the crates depend on something (above)"
 else
-  pass "no embassy dependency"
+  pass "no dependencies"
 fi
 
 echo "=== Formatting ==="

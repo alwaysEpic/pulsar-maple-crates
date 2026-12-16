@@ -18,6 +18,9 @@ How a change to these crates reaches a firmware: one commit here, then a pin mov
    pulsar-hid = { path = "../pulsar-maple-crates/pulsar-hid" }
    ```
 
+   The paths are relative to the firmware's workspace root and assume this repo is checked
+   out beside it; adjust them from anywhere else.
+
 2. Make the change here, with a host test. `scripts/gate.sh`, commit, and get it onto `main`.
 3. In the firmware, delete the patch, set every `rev` to the new commit's full hash,
    regenerate `Cargo.lock`, and commit that with whatever the firmware needed.
@@ -34,7 +37,8 @@ How a change to these crates reaches a firmware: one commit here, then a pin mov
 - **`pulsar-hid` depends on `maple-codec` by relative path**, for the same reason: a git
   dependency there would be a second copy.
 - **No dependencies, and above all no embassy crate.** Each firmware pins its own embassy,
-  and embassy-time's driver may link only once in a binary. The gate checks it.
+  and embassy-time's driver may link only once in a binary. The gate fails on any
+  dependency at all.
 - **Both chips, every commit.** The gate builds for `thumbv8m.main-none-eabihf` (RP2350)
   and `riscv32imac-unknown-none-elf` (ESP32-C6) on the older of the two firmwares'
   toolchains.

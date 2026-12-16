@@ -18,7 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # rustup reads rust-toolchain.toml: the pinned toolchain and both targets.
       - run: rustup toolchain install
-      # One script, so a green badge means what a green local gate means.
+      # One script, so a green badge means what a green local gate means, less
+      # the one test that needs a Mac's fsck_msdos.
       - run: scripts/gate.sh
