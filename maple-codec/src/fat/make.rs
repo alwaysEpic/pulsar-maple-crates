@@ -814,6 +814,8 @@ mod tests {
         blocks: BTreeMap<u32, [u8; BLOCK]>,
         geo: Geometry,
         part: u32,
+        // Read only by the test that mounts the image, which needs macOS's tools.
+        #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
         total: u32,
         writes: Vec<u32>,
     }
