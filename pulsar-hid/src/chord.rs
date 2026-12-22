@@ -16,6 +16,11 @@
 //! The direction must be the only button: a player holding both triggers and a
 //! direction while pressing anything else is playing, not asking. The stick is
 //! ignored, because a thumb resting on it drifts.
+//!
+//! D-pad down alone may have left or right beside it: a thumb pressing down
+//! rolls onto the diagonal without its owner knowing, and a hold that then does
+//! nothing says nothing either. No other chord is that lenient, so a diagonal
+//! is never two chords.
 
 use maple_codec::controller::{button, Condition};
 
@@ -45,7 +50,7 @@ impl Chord {
         Chord::Slot2,
     ];
 
-    /// The one button held with both triggers.
+    /// The button held with both triggers.
     #[must_use]
     pub const fn button(self) -> u16 {
         match self {
@@ -70,7 +75,12 @@ impl Chord {
     /// Whether `c` is this chord.
     #[must_use]
     pub const fn matches(self, c: &Condition) -> bool {
-        c.buttons == self.button() && c.trigger_l >= TRIGGER_HELD && c.trigger_r >= TRIGGER_HELD
+        // Left or right beside down, never both: no D-pad presses opposites.
+        let direction = c.buttons == self.button()
+            || (matches!(self, Chord::Diagnostic)
+                && (c.buttons == button::DOWN | button::LEFT
+                    || c.buttons == button::DOWN | button::RIGHT));
+        direction && c.trigger_l >= TRIGGER_HELD && c.trigger_r >= TRIGGER_HELD
     }
 }
 
@@ -203,13 +213,39 @@ mod tests {
 
     #[test]
     fn any_other_button_is_not_the_chord() {
-        for extra in [button::A, button::START, button::LEFT, button::RIGHT] {
+        for extra in [
+            button::A,
+            button::START,
+            button::UP,
+            button::LEFT | button::RIGHT,
+            button::LEFT | button::A,
+        ] {
             let c = Condition {
                 buttons: button::DOWN | extra,
                 ..chord()
             };
             assert!(!is_chord(&c));
         }
+    }
+
+    #[test]
+    fn down_takes_a_diagonal_and_is_the_only_chord_it_is() {
+        for side in [button::LEFT, button::RIGHT] {
+            let c = bank(button::DOWN | side);
+            for chord in Chord::ALL {
+                assert_eq!(chord.matches(&c), chord == Diagnostic, "{chord:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn rolling_onto_a_diagonal_does_not_restart_the_hold() {
+        let mut d = Detector::new(Diagnostic);
+        assert!(!d.report(&bank(button::DOWN), 0));
+        assert!(!d.report(&bank(button::DOWN | button::RIGHT), 1_000));
+        assert!(!d.report(&bank(button::DOWN), 2_000));
+        assert!(!d.report(&bank(button::DOWN | button::LEFT), 2_999));
+        assert!(d.tick(3_000));
     }
 
     #[test]
