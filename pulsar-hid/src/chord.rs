@@ -8,19 +8,25 @@
 //! Pulsar is connected, when BOOTSEL cannot be read (every read pauses the Maple
 //! loop). D-pad left or right for one second steps slot 1 down or up through the
 //! microSD's banks and the Pulsar's VMU; D-pad up for one second swaps slot 2
-//! between the vibration pack and a memory card (ADR 005). The buttons still reach the console while they are held —
-//! suppressing them would cost the pad latency — so the chords are ones that
-//! are harmless to hold in most games, and never A+B+X+Y+Start, which is the
+//! between the vibration pack and a memory card (ADR 005), and held for three
+//! seconds it asks for the mode in which a web page reaches the dongle. The
+//! buttons still reach the console while they are held — suppressing them would
+//! cost the pad latency — so the chords are ones that are harmless to hold in
+//! most games, and never A+B+X+Y+Start, which is the
 //! console's soft reset.
 //!
 //! The direction must be the only button: a player holding both triggers and a
 //! direction while pressing anything else is playing, not asking. The stick is
 //! ignored, because a thumb resting on it drifts.
 //!
-//! D-pad down alone may have left or right beside it: a thumb pressing down
-//! rolls onto the diagonal without its owner knowing, and a hold that then does
-//! nothing says nothing either. No other chord is that lenient, so a diagonal
-//! is never two chords.
+//! The three-second chords, D-pad down and up, may have left or right beside
+//! them: a thumb held there rolls onto the diagonal without its owner knowing,
+//! and a hold that then does nothing says nothing either. No other chord is that
+//! lenient, so a diagonal is never two chords.
+//!
+//! D-pad up alone is two chords, [`Chord::Slot2`] at one second and
+//! [`Chord::Page`] at three: a firmware that watches both sees both fire in a
+//! hold that goes on.
 
 use maple_codec::controller::{button, Condition};
 
@@ -39,15 +45,18 @@ pub enum Chord {
     BankUp,
     /// D-pad up, 1 s: slot 2 between the pack and a memory card.
     Slot2,
+    /// D-pad up, 3 s: the mode that serves a web page.
+    Page,
 }
 
 impl Chord {
     /// Every chord, for a caller that watches them all.
-    pub const ALL: [Chord; 4] = [
+    pub const ALL: [Chord; 5] = [
         Chord::Diagnostic,
         Chord::BankDown,
         Chord::BankUp,
         Chord::Slot2,
+        Chord::Page,
     ];
 
     /// The button held with both triggers.
@@ -57,17 +66,17 @@ impl Chord {
             Chord::Diagnostic => button::DOWN,
             Chord::BankDown => button::LEFT,
             Chord::BankUp => button::RIGHT,
-            Chord::Slot2 => button::UP,
+            Chord::Slot2 | Chord::Page => button::UP,
         }
     }
 
-    /// How long it must be held, unbroken. The diagnostic chord is long because
-    /// nobody needs it quickly; a bank step is short because a player stepping
+    /// How long it must be held, unbroken. The diagnostic chord and the page's
+    /// are long because nobody needs them quickly; a bank step is short because a player stepping
     /// through ten banks holds it ten times, and slot 2's swap is a step too.
     #[must_use]
     pub const fn hold_ms(self) -> u64 {
         match self {
-            Chord::Diagnostic => 3_000,
+            Chord::Diagnostic | Chord::Page => 3_000,
             Chord::BankDown | Chord::BankUp | Chord::Slot2 => 1_000,
         }
     }
@@ -75,11 +84,11 @@ impl Chord {
     /// Whether `c` is this chord.
     #[must_use]
     pub const fn matches(self, c: &Condition) -> bool {
-        // Left or right beside down, never both: no D-pad presses opposites.
+        // Left or right beside it, never both: no D-pad presses opposites.
         let direction = c.buttons == self.button()
-            || (matches!(self, Chord::Diagnostic)
-                && (c.buttons == button::DOWN | button::LEFT
-                    || c.buttons == button::DOWN | button::RIGHT));
+            || (matches!(self, Chord::Diagnostic | Chord::Page)
+                && (c.buttons == self.button() | button::LEFT
+                    || c.buttons == self.button() | button::RIGHT));
         direction && c.trigger_l >= TRIGGER_HELD && c.trigger_r >= TRIGGER_HELD
     }
 }
@@ -229,11 +238,13 @@ mod tests {
     }
 
     #[test]
-    fn down_takes_a_diagonal_and_is_the_only_chord_it_is() {
-        for side in [button::LEFT, button::RIGHT] {
-            let c = bank(button::DOWN | side);
-            for chord in Chord::ALL {
-                assert_eq!(chord.matches(&c), chord == Diagnostic, "{chord:?}");
+    fn a_long_chord_takes_a_diagonal_and_is_the_only_chord_it_is() {
+        for long in [Diagnostic, Chord::Page] {
+            for side in [button::LEFT, button::RIGHT] {
+                let c = bank(long.button() | side);
+                for chord in Chord::ALL {
+                    assert_eq!(chord.matches(&c), chord == long, "{chord:?}");
+                }
             }
         }
     }
@@ -316,12 +327,28 @@ mod tests {
         assert!(!Diagnostic.matches(&bank(button::UP)));
     }
 
-    /// No two chords share a button, so one hold is never two chords.
     #[test]
-    fn every_chord_has_its_own_button() {
+    fn the_page_takes_three_seconds_of_up() {
+        let mut d = Detector::new(Chord::Page);
+        assert!(!d.report(&bank(button::UP), 0));
+        assert!(!d.report(&bank(button::UP | button::LEFT), 1_000));
+        assert_eq!(d.deadline(), Some(3_000));
+        assert!(!d.tick(2_999));
+        assert!(d.tick(3_000));
+        assert!(!d.tick(9_000));
+    }
+
+    /// Two chords share a button only where one hold is meant to be both, slot 2's
+    /// swap and then the page.
+    #[test]
+    fn only_slot_2_and_the_page_share_a_button() {
         for (i, a) in Chord::ALL.iter().enumerate() {
             for b in &Chord::ALL[i + 1..] {
-                assert_ne!(a.button(), b.button(), "{a:?} and {b:?}");
+                assert_eq!(
+                    a.button() == b.button(),
+                    (*a, *b) == (Chord::Slot2, Chord::Page),
+                    "{a:?} and {b:?}"
+                );
             }
         }
     }
