@@ -70,5 +70,8 @@ exception: DreamPicoPort, which is MIT.
   [Jump Pack page](https://dreamcast.wiki/Jump_pack_peripheral) on dreamcast.wiki,
   [KallistiOS](https://github.com/KallistiOS/KallistiOS)'s `dc/maple/purupuru.h`, and
   Flycast's model of the pack (`maple_sega_purupuru`) (`maple-codec/src/vibration.rs`).
+- The keyboard follows Sega's [Maple Bus keyboard specification](https://segaretro.org/images/2/24/Ft6_090e.pdf).
+  Its currents are [BlueRetro](https://github.com/darthcloud/BlueRetro)'s, as is the lesson that a game needs
+  the keys in the order they were pressed (`maple-codec/src/keyboard.rs`).
 - The controller condition's byte order follows KallistiOS's `cont_cond_t` and
   DreamPicoPort (`maple-codec/src/controller.rs`, `pulsar-hid/src/lib.rs`).

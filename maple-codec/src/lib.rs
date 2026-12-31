@@ -29,6 +29,7 @@ pub mod controller;
 pub mod crumb;
 pub mod fat;
 pub mod identity;
+pub mod keyboard;
 pub mod layout;
 pub mod progress;
 pub mod screen;
@@ -83,6 +84,7 @@ pub mod function {
     pub const STORAGE: u32 = 0x0000_0002;
     pub const LCD: u32 = 0x0000_0004;
     pub const TIMER: u32 = 0x0000_0008;
+    pub const KEYBOARD: u32 = 0x0000_0040;
     pub const VIBRATION: u32 = 0x0000_0100;
 }
 
